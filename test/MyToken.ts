@@ -23,11 +23,34 @@ describe("mytoken deploy", () => {
   it("should return decimals", async () => {
     expect(await myTokenC.decimals()).equal(18);
   });
-   it("should return 0 totalSupply", async () => {
-    expect(await myTokenC.totalSupply()).equal(0);
+  it("should return 0 totalSupply", async () => {
+    expect(await myTokenC.totalSupply()).equal(1n*10n**18n);
   });
-   it("should return 0 balance for signer 0", async () => {
+  it("should return 1MT balance for signer 0", async () => {
     const signer0 = signers[0];
-    expect(await myTokenC.balanceOf(signer0)).equal(0);
+    expect(await myTokenC.balanceOf(signer0)).equal(1n*10n**18n);
+  });
+  it("should have 0.5MT", async () => {
+    const signer1 = signers[1]
+    await myTokenC.transfer(hre.ethers.parseUnits("0.5", 18), signer1.address);
+    expect(await myTokenC.balanceOf(signer1)).equal(hre.ethers.parseUnits("0.5", 18));
+  });
+  it("should transfer signer0's MT to signer1 by transferFrom", async () => {
+  const signer0 = signers[0];
+  const signer1 = signers[1];
+  const amount = hre.ethers.parseUnits("0.2", 18);
+
+    // 1. approve: signer0이 signer1에게 이동 권한 부여
+  await myTokenC.connect(signer0).approve(signer1.address, amount);
+  expect(await myTokenC.allowance(signer0.address, signer1.address)).equal(amount);
+
+    // 2. transferFrom: signer1이 signer0의 MT를 자신에게 전송
+  await myTokenC
+    .connect(signer1)
+    .transferFrom(signer0.address, signer1.address, amount);
+
+    // 3. balance 확인
+  expect(await myTokenC.balanceOf(signer0.address)).equal(hre.ethers.parseUnits("0.3", 18));
+  expect(await myTokenC.balanceOf(signer1.address)).equal(hre.ethers.parseUnits("0.7", 18));
   });
 });
